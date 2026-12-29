@@ -551,11 +551,12 @@ const BookingFlow = () => {
     };
   };
 
+  // 0 is a real answer: the property charges no VAT on direct bookings, and the
+  // booking is stored without it. Only a missing value falls back to 14%.
+  const taxPercentage = units.find(u => u.id === selectedUnit)?.tax_percentage ?? 14;
+
   const calculateTax = () => {
-    const unit = units.find(u => u.id === selectedUnit);
-    const subtotal = calculateSubtotal();
-    const taxRate = unit?.tax_percentage || 14;
-    return subtotal * (taxRate / 100);
+    return calculateSubtotal() * (taxPercentage / 100);
   };
 
   const calculateTotalPrice = () => {
@@ -1016,10 +1017,12 @@ const BookingFlow = () => {
                             <span className="font-semibold text-sm uppercase">Price:</span>
                             <span className="font-bold">${calculateSubtotal().toFixed(2)}</span>
                           </div>
-                          <div className="flex justify-between items-center">
-                            <span className="font-semibold text-sm uppercase">Tax ({units.find(u => u.id === selectedUnit)?.tax_percentage || 14}%):</span>
-                            <span className="font-bold">${calculateTax().toFixed(2)}</span>
-                          </div>
+                          {taxPercentage > 0 && (
+                            <div className="flex justify-between items-center">
+                              <span className="font-semibold text-sm uppercase">Tax ({taxPercentage}%):</span>
+                              <span className="font-bold">${calculateTax().toFixed(2)}</span>
+                            </div>
+                          )}
                           <div className="flex justify-between items-center pt-2 border-t">
                             <span className="font-semibold uppercase">Grand Total:</span>
                             <span className="text-2xl font-bold text-accent">${calculateTotalPrice().toFixed(2)}</span>
@@ -1452,20 +1455,15 @@ const BookingFlow = () => {
                         {ratePlanRate && (
                           <>
                             <div className="border-t border-amber-400 pt-4 flex justify-between">
-                              <span>Average nightly rate before tax</span>
+                              <span>{taxPercentage > 0 ? "Average nightly rate before tax" : "Average nightly rate"}</span>
                               <span>US${dailyRates.length > 0
                                 ? Math.round(dailyRates.reduce((sum, r) => sum + r.finalRate, 0) / dailyRates.length)
                                 : ratePlanRate.weekdayRate}</span>
                             </div>
 
                             <div className="border-t border-amber-400 pt-4 flex justify-between font-medium">
-                              <span>Room total (tax included)</span>
-                              <span>US${(() => {
-                                const unit = units.find(u => u.id === selectedUnit);
-                                const subtotal = calculateSubtotal();
-                                const taxRate = unit?.tax_percentage || 0;
-                                return Math.round(subtotal * (1 + taxRate / 100));
-                              })()}</span>
+                              <span>{taxPercentage > 0 ? "Room total (tax included)" : "Room total"}</span>
+                              <span>US${Math.round(calculateTotalPrice())}</span>
                             </div>
                           </>
                         )}
@@ -1593,10 +1591,12 @@ const BookingFlow = () => {
                               <span className="font-bold uppercase">Subtotal:</span>
                               <span className="font-bold text-lg">${calculateSubtotal().toFixed(2)}</span>
                             </div>
-                            <div className="flex justify-between items-center">
-                              <span className="font-bold uppercase">Tax ({units.find(u => u.id === selectedUnit)?.tax_percentage || 14}%):</span>
-                              <span className="font-bold text-lg">${calculateTax().toFixed(2)}</span>
-                            </div>
+                            {taxPercentage > 0 && (
+                              <div className="flex justify-between items-center">
+                                <span className="font-bold uppercase">Tax ({taxPercentage}%):</span>
+                                <span className="font-bold text-lg">${calculateTax().toFixed(2)}</span>
+                              </div>
+                            )}
                             <div className="flex justify-between items-center border-t pt-3 mt-2">
                               <span className="font-bold text-lg uppercase">Grand Total:</span>
                               <span className="text-3xl font-bold text-accent">${calculateTotalPrice().toFixed(2)}</span>
